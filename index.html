@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacking Awareness — Interactive Slides</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'hack-green': '#00FF41',
+                        'hack-red': '#FF4444',
+                        'hack-orange': '#FF8C00',
+                        'hack-cyan': '#00D7E7',
+                        'hack-gold': '#C9A24D',
+                        'hack-charcoal': '#0A0E17',
+                        'hack-dark': '#0F172A',
+                        'hack-panel': '#111827',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0A0E17; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00FF41; }
+
+        * { box-sizing: border-box; }
+
+        .slide {
+            display: none;
+            opacity: 0;
+            transform: translateX(50px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .glow-green { text-shadow: 0 0 10px rgba(0,255,65,0.5), 0 0 40px rgba(0,255,65,0.15); }
+        .glow-red { text-shadow: 0 0 10px rgba(255,68,68,0.5), 0 0 40px rgba(255,68,68,0.15); }
+        .glow-cyan { text-shadow: 0 0 10px rgba(0,215,231,0.5), 0 0 40px rgba(0,215,231,0.15); }
+
+        .box-green { box-shadow: 0 0 15px rgba(0,255,65,0.15), inset 0 0 15px rgba(0,255,65,0.05); }
+        .box-red { box-shadow: 0 0 15px rgba(255,68,68,0.15), inset 0 0 15px rgba(255,68,68,0.05); }
+        .box-cyan { box-shadow: 0 0 15px rgba(0,215,231,0.15), inset 0 0 15px rgba(0,215,231,0.05); }
+
+        .scanline {
+            position: relative;
+            overflow: hidden;
+        }
+        .scanline::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0,255,65,0.3), transparent);
+            animation: scanline 3s linear infinite;
+        }
+        @keyframes scanline {
+            0% { top: -2px; }
+            100% { top: 100%; }
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; box-shadow: 0 0 5px currentColor; }
+            50% { opacity: 0.5; box-shadow: 0 0 20px currentColor; }
+        }
+        .pulse-dot { animation: pulse-dot 2s infinite; }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #00FF41; }
+        }
+
+        .matrix-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            overflow: hidden;
+            opacity: 0.04;
+            pointer-events: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.2;
+            color: #00FF41;
+            word-break: break-all;
+        }
+
+        .floating-shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+        }
+
+        .strength-bar {
+            transition: width 0.5s ease, background-color 0.5s ease;
+        }
+
+        .breach-card {
+            transition: all 0.3s ease;
+        }
+        .breach-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .nav-btn {
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover:not(:disabled) {
+            background: rgba(0,255,65,0.1);
+            border-color: #00FF41;
+            color: #00FF41;
+        }
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .terminal-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #00FF41;
+            font-family: 'JetBrains Mono', monospace;
+            caret-color: #00FF41;
+            width: 100%;
+        }
+
+        .link-part { transition: all 0.3s ease; cursor: pointer; }
+        .link-part:hover { transform: scale(1.05); }
+        .link-part.safe { border-color: rgba(0,255,65,0.5); background: rgba(0,255,65,0.1); }
+        .link-part.danger { border-color: rgba(255,68,68,0.5); background: rgba(255,68,68,0.1); }
+        .link-part.warn { border-color: rgba(255,140,0,0.5); background: rgba(255,140,0,0.1); }
+
+        .decode-output {
+            font-family: 'JetBrains Mono', monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #1E293B;
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: #00FF41;
+            cursor: pointer;
+        }
+
+        .canvas-container canvas {
+            max-width: 100%;
+            height: auto;
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="bg-hack-charcoal text-white font-sans overflow-hidden h-screen">
+
+    <!-- Progress Bar -->
+    <div class="fixed top-0 left-0 w-full h-1 z-50 flex">
+        <div id="progress-bar" class="h-full bg-hack-green transition-all duration-500 ease-out" style="width:10%"></div>
+        <div class="h-full bg-hack-dark flex-1"></div>
+    </div>
+
+    <!-- Slide Counter -->
+    <div class="fixed top-6 right-8 z-50 flex items-center gap-3">
+        <span class="font-mono text-slate-500 text-sm"><span id="current-slide" class="text-hack-green font-medium">01</span> / <span id="total-slides">08</span></span>
+    </div>
+
+    <!-- Keyboard Hint -->
+    <div class="fixed bottom-20 right-8 z-50 hidden md:flex items-center gap-2 text-slate-600 text-xs">
+        <span class="px-1.5 py-0.5 rounded bg-hack-dark border border-slate-700 font-mono text-xs">←</span>
+        <span class="px-1.5 py-0.5 rounded bg-hack-dark border border-slate-700 font-mono text-xs">→</span>
+        <span class="ml-1">navigate</span>
+    </div>
+
+
+    <!-- ==================== SLIDE 1: Title ==================== -->
+    <div class="slide active min-h-screen items-center justify-center relative" data-slide="1">
+        <div class="floating-shape w-96 h-96 bg-hack-green top-1/4 -left-48" style="opacity:0.06"></div>
+        <div class="floating-shape w-72 h-72 bg-hack-red bottom-1/4 -right-36" style="opacity:0.05"></div>
+
+        <!-- Matrix rain background -->
+        <div id="matrix-bg-1" class="matrix-bg"></div>
+
+        <div class="text-center px-6 max-w-5xl mx-auto relative z-10">
+            <div class="inline-flex items-center gap-2 mb-8 px-4 py-2 rounded-full border border-hack-green/30 bg-hack-green/5">
+                <span class="w-2 h-2 rounded-full bg-hack-green pulse-dot"></span>
+                <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] font-mono">Security Awareness</span>
+            </div>
+
+            <h1 class="font-serif text-5xl md:text-7xl lg:text-8xl tracking-tight mb-4">
+                <span class="text-hack-green glow-green">Hacking</span>
+            </h1>
+            <h2 class="font-serif text-2xl md:text-3xl text-slate-400 tracking-tight mb-8">
+                What They Don't Want You to Know
+            </h2>
+
+            <p class="text-slate-500 text-lg font-light max-w-2xl mx-auto mb-12 leading-relaxed">
+                Interactive guide to understanding how attackers exploit passwords, emails, images, and links — and how to protect yourself.
+            </p>
+
+            <button onclick="goToSlide(2)" class="inline-flex items-center gap-3 px-8 py-4 bg-hack-green text-hack-charcoal font-bold text-sm uppercase tracking-widest rounded hover:scale-105 transition-transform duration-300" style="box-shadow: 0 0 25px rgba(0,255,65,0.3);">
+                <span class="iconify" data-icon="mdi:shield-lock" data-width="18"></span>
+                Start Exploring
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 2: How Hacking Works ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="2">
+        <div class="floating-shape w-64 h-64 bg-hack-red top-20 right-20" style="opacity:0.05"></div>
+
+        <div class="max-w-6xl mx-auto px-6 w-full">
+            <div class="text-center mb-14">
+                <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">01 — Overview</span>
+                <h2 class="font-serif text-4xl md:text-5xl tracking-tight">How <span class="text-hack-red glow-red">Hacking</span> Works</h2>
+            </div>
+
+            <div class="grid md:grid-cols-4 gap-5 mb-10">
+                <div class="text-center p-6 rounded-xl border border-white/5 bg-white/[0.02] hover:border-hack-red/40 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-14 h-14 rounded-xl bg-hack-red/10 flex items-center justify-center mx-auto mb-4">
+                        <span class="iconify text-hack-red" data-icon="mdi:magnify" data-width="28"></span>
+                    </div>
+                    <div class="text-hack-red font-mono text-xs mb-2">Phase 1</div>
+                    <h3 class="font-medium text-base mb-2">Reconnaissance</h3>
+                    <p class="text-slate-500 text-xs font-light leading-relaxed">Gathering info about the target — social media, public records, email addresses</p>
+                </div>
+
+                <div class="text-center p-6 rounded-xl border border-white/5 bg-white/[0.02] hover:border-hack-orange/40 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-14 h-14 rounded-xl bg-hack-orange/10 flex items-center justify-center mx-auto mb-4">
+                        <span class="iconify text-hack-orange" data-icon="mdi:fishing" data-width="28"></span>
+                    </div>
+                    <div class="text-hack-orange font-mono text-xs mb-2">Phase 2</div>
+                    <h3 class="font-medium text-base mb-2">Weaponization</h3>
+                    <p class="text-slate-500 text-xs font-light leading-relaxed">Crafting phishing emails, malicious links, or infected files to deliver the attack</p>
+                </div>
+
+                <div class="text-center p-6 rounded-xl border border-white/5 bg-white/[0.02] hover:border-hack-cyan/40 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-14 h-14 rounded-xl bg-hack-cyan/10 flex items-center justify-center mx-auto mb-4">
+                        <span class="iconify text-hack-cyan" data-icon="mdi:door-open" data-width="28"></span>
+                    </div>
+                    <div class="text-hack-cyan font-mono text-xs mb-2">Phase 3</div>
+                    <h3 class="font-medium text-base mb-2">Exploitation</h3>
+                    <p class="text-slate-500 text-xs font-light leading-relaxed">Exploiting the vulnerability — stealing credentials, installing malware, gaining access</p>
+                </div>
+
+                <div class="text-center p-6 rounded-xl border border-white/5 bg-white/[0.02] hover:border-hack-green/40 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-14 h-14 rounded-xl bg-hack-green/10 flex items-center justify-center mx-auto mb-4">
+                        <span class="iconify text-hack-green" data-icon="mdi:database-arrow-down" data-width="28"></span>
+                    </div>
+                    <div class="text-hack-green font-mono text-xs mb-2">Phase 4</div>
+                    <h3 class="font-medium text-base mb-2">Data Exfiltration</h3>
+                    <p class="text-slate-500 text-xs font-light leading-relaxed">Extracting data — passwords, personal info, financial data — without detection</p>
+                </div>
+            </div>
+
+            <div class="p-5 rounded-xl border border-hack-red/20 bg-hack-red/5 text-center">
+                <p class="text-slate-300 text-sm font-light">
+                    <span class="iconify text-hack-red inline-block align-middle mr-1" data-icon="mdi:alert" data-width="16"></span>
+                    <strong class="text-hack-red font-medium">91% of cyberattacks</strong> begin with a spear-phishing email — and most victims never realize they've been compromised.
+                </p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 3: Password Strength Checker ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="3">
+        <div class="floating-shape w-72 h-72 bg-hack-green bottom-20 left-10" style="opacity:0.05"></div>
+
+        <div class="max-w-6xl mx-auto px-6 w-full">
+            <div class="grid md:grid-cols-2 gap-12 items-start">
+                <div>
+                    <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">02 — Passwords</span>
+                    <h2 class="font-serif text-4xl md:text-5xl tracking-tight mb-6">How Strong is <span class="text-hack-green glow-green">Your Password?</span></h2>
+                    <p class="text-slate-400 font-light leading-relaxed mb-6">
+                        Most people use passwords that can be cracked in <strong class="text-hack-red">under 6 seconds</strong>. Try yours below to see how long it would take to brute-force.
+                    </p>
+
+                    <!-- Password Input -->
+                    <div class="relative mb-5">
+                        <div class="flex items-center gap-3 p-4 rounded-xl border border-white/10 bg-hack-dark focus-within:border-hack-green/50 transition-colors">
+                            <span class="iconify text-slate-500" data-icon="mdi:lock" data-width="20"></span>
+                            <input id="password-input" type="text" placeholder="Type a password to test..." class="flex-1 bg-transparent outline-none text-white font-mono text-sm" oninput="checkPassword(this.value)">
+                            <button onclick="togglePasswordVisibility()" class="text-slate-500 hover:text-hack-green transition-colors">
+                                <span id="eye-icon" class="iconify" data-icon="mdi:eye-off" data-width="18"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Strength Bar -->
+                    <div class="mb-4">
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-slate-500">Strength</span>
+                            <span id="strength-label" class="font-mono text-slate-500">Enter a password</span>
+                        </div>
+                        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="strength-bar" class="strength-bar h-full rounded-full" style="width:0%; background-color:#334155"></div>
+                        </div>
+                    </div>
+
+                    <!-- Crack Time -->
+                    <div id="crack-time-box" class="p-4 rounded-xl border border-white/10 bg-hack-dark mb-4">
+                        <div class="text-xs text-slate-500 mb-1 font-mono">Time to crack</div>
+                        <div id="crack-time" class="text-2xl font-bold font-mono text-slate-500">—</div>
+                    </div>
+
+                    <!-- Criteria -->
+                    <div class="space-y-2" id="criteria-list">
+                        <div class="flex items-center gap-2 text-xs text-slate-500" data-criteria="length">
+                            <span class="iconify" data-icon="mdi:close-circle" data-width="14"></span>
+                            <span>8+ characters</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-500" data-criteria="uppercase">
+                            <span class="iconify" data-icon="mdi:close-circle" data-width="14"></span>
+                            <span>Uppercase letter</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-500" data-criteria="lowercase">
+                            <span class="iconify" data-icon="mdi:close-circle" data-width="14"></span>
+                            <span>Lowercase letter</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-500" data-criteria="number">
+                            <span class="iconify" data-icon="mdi:close-circle" data-width="14"></span>
+                            <span>Number</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-500" data-criteria="special">
+                            <span class="iconify" data-icon="mdi:close-circle" data-width="14"></span>
+                            <span>Special character (!@#$...)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Common Passwords Table -->
+                <div>
+                    <h3 class="font-mono text-hack-red text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="iconify" data-icon="mdi:alert-octagon" data-width="16"></span>
+                        Top 10 Most Common Passwords (2024)
+                    </h3>
+                    <div class="rounded-xl border border-hack-red/20 bg-hack-dark overflow-hidden">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-white/5">
+                                    <th class="text-left px-4 py-3 text-slate-500 font-mono text-xs">#</th>
+                                    <th class="text-left px-4 py-3 text-slate-500 font-mono text-xs">Password</th>
+                                    <th class="text-right px-4 py-3 text-slate-500 font-mono text-xs">Crack Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="common-passwords"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-5 p-4 rounded-xl border border-hack-green/20 bg-hack-green/5">
+                        <h4 class="font-medium text-hack-green text-sm mb-2 flex items-center gap-2">
+                            <span class="iconify" data-icon="mdi:shield-check" data-width="16"></span>
+                            Pro Tips
+                        </h4>
+                        <ul class="text-slate-400 text-xs font-light space-y-1.5 leading-relaxed">
+                            <li>• Use a passphrase: <span class="font-mono text-hack-green">correct-horse-battery-staple</span></li>
+                            <li>• Never reuse passwords across sites</li>
+                            <li>• Use a password manager (Bitwarden, 1Password)</li>
+                            <li>• Enable 2FA wherever possible</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 4: Email Leak Checker ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="4">
+        <div class="floating-shape w-80 h-80 bg-hack-red top-20 right-0" style="opacity:0.05"></div>
+
+        <div class="max-w-6xl mx-auto px-6 w-full">
+            <div class="grid md:grid-cols-2 gap-12 items-start">
+                <div>
+                    <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">03 — Email Breaches</span>
+                    <h2 class="font-serif text-4xl md:text-5xl tracking-tight mb-6">Where is Your <span class="text-hack-red glow-red">Email Leaked?</span></h2>
+                    <p class="text-slate-400 font-light leading-relaxed mb-6">
+                        Billions of credentials have been exposed in data breaches. Enter your email to check if it's been compromised.
+                    </p>
+
+                    <!-- Email Input -->
+                    <div class="flex items-center gap-3 p-4 rounded-xl border border-white/10 bg-hack-dark mb-4 focus-within:border-hack-cyan/50 transition-colors">
+                        <span class="iconify text-slate-500" data-icon="mdi:email-outline" data-width="20"></span>
+                        <input id="email-input" type="email" placeholder="Enter your email address..." class="flex-1 bg-transparent outline-none text-white font-mono text-sm">
+                        <button onclick="checkEmailBreach()" class="px-4 py-2 bg-hack-red/20 border border-hack-red/30 rounded-lg text-hack-red text-xs font-mono uppercase tracking-wider hover:bg-hack-red/30 transition-colors">
+                            Scan
+                        </button>
+                    </div>
+
+                    <!-- Status -->
+                    <div id="breach-status" class="hidden">
+                        <div id="breach-loading" class="p-4 rounded-xl border border-hack-cyan/20 bg-hack-cyan/5 text-center">
+                            <span class="iconify text-hack-cyan animate-spin inline-block" data-icon="mdi:loading" data-width="20"></span>
+                            <span class="text-hack-cyan text-sm font-mono ml-2">Scanning breach databases...</span>
+                        </div>
+                    </div>
+
+                    <!-- Results -->
+                    <div id="breach-results" class="hidden mt-4 space-y-3"></div>
+
+                    <!-- Disclaimer -->
+                    <p class="text-slate-600 text-xs mt-4 font-light leading-relaxed">
+                        <span class="iconify inline-block align-middle mr-1" data-icon="mdi:information-outline" data-width="12"></span>
+                        This is a local simulation for educational purposes. For a real check, visit <a href="https://haveibeenpwned.com" target="_blank" class="text-hack-cyan hover:underline">haveibeenpwned.com</a>
+                    </p>
+                </div>
+
+                <!-- How It Works -->
+                <div>
+                    <h3 class="font-mono text-hack-cyan text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="iconify" data-icon="mdi:flowchart" data-width="16"></span>
+                        How Email Gets Leaked
+                    </h3>
+
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-start gap-3 p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+                            <div class="w-8 h-8 rounded-full bg-hack-red/10 flex items-center justify-center flex-shrink-0">
+                                <span class="font-mono text-hack-red text-xs">1</span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-sm mb-1">Company Data Breach</h4>
+                                <p class="text-slate-500 text-xs font-light">Hackers breach a service you use (Yahoo, LinkedIn, Adobe...) and steal user databases</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+                            <div class="w-8 h-8 rounded-full bg-hack-orange/10 flex items-center justify-center flex-shrink-0">
+                                <span class="font-mono text-hack-orange text-xs">2</span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-sm mb-1">Credential Stuffing</h4>
+                                <p class="text-slate-500 text-xs font-light">Leaked email+password combos are tested on other sites — people who reuse passwords get hacked</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+                            <div class="w-8 h-8 rounded-full bg-hack-cyan/10 flex items-center justify-center flex-shrink-0">
+                                <span class="font-mono text-hack-cyan text-xs">3</span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-sm mb-1">Dark Web Trading</h4>
+                                <p class="text-slate-500 text-xs font-light">Your data is sold on dark web markets for fraud, identity theft, and spam campaigns</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl border border-hack-green/20 bg-hack-green/5">
+                        <h4 class="font-medium text-hack-green text-sm mb-2 flex items-center gap-2">
+                            <span class="iconify" data-icon="mdi:shield-check" data-width="16"></span>
+                            What To Do If You're Leaked
+                        </h4>
+                        <ul class="text-slate-400 text-xs font-light space-y-1.5 leading-relaxed">
+                            <li>• Change your password immediately on all affected sites</li>
+                            <li>• Enable two-factor authentication</li>
+                            <li>• Check other accounts using the same password</li>
+                            <li>• Watch for phishing emails targeting you</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 5: Image Steganography ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="5">
+        <div class="floating-shape w-64 h-64 bg-hack-cyan top-10 left-10" style="opacity:0.05"></div>
+
+        <div class="max-w-6xl mx-auto px-6 w-full">
+            <div class="text-center mb-10">
+                <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">04 — Steganography</span>
+                <h2 class="font-serif text-4xl md:text-5xl tracking-tight mb-3">Hidden Messages <span class="text-hack-cyan glow-cyan">in Images</span></h2>
+                <p class="text-slate-400 font-light max-w-2xl mx-auto">Steganography hides secret data inside ordinary-looking images. The image looks identical, but carries a hidden payload.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Encode -->
+                <div>
+                    <h3 class="font-mono text-hack-green text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="iconify" data-icon="mdi:lock" data-width="16"></span>
+                        Encode a Message
+                    </h3>
+
+                    <div class="p-5 rounded-xl border border-hack-green/20 bg-hack-dark">
+                        <div class="mb-4">
+                            <label class="text-xs text-slate-500 font-mono block mb-2">Select Cover Image</label>
+                            <div class="flex gap-3">
+                                <button onclick="loadStegoImage('nature')" class="stego-img-btn flex-1 p-3 rounded-lg border border-white/10 bg-white/5 hover:border-hack-green/40 transition-all text-xs text-slate-400 text-center" data-active="true">
+                                    <span class="iconify inline-block mb-1" data-icon="mdi:image" data-width="20"></span><br>
+                                    Landscape
+                                </button>
+                                <button onclick="loadStegoImage('city')" class="stego-img-btn flex-1 p-3 rounded-lg border border-white/10 bg-white/5 hover:border-hack-green/40 transition-all text-xs text-slate-400 text-center">
+                                    <span class="iconify inline-block mb-1" data-icon="mdi:city" data-width="20"></span><br>
+                                    City
+                                </button>
+                                <button onclick="loadStegoImage('abstract')" class="stego-img-btn flex-1 p-3 rounded-lg border border-white/10 bg-white/5 hover:border-hack-green/40 transition-all text-xs text-slate-400 text-center">
+                                    <span class="iconify inline-block mb-1" data-icon="mdi:palette" data-width="20"></span><br>
+                                    Abstract
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="text-xs text-slate-500 font-mono block mb-2">Secret Message</label>
+                            <textarea id="stego-message" rows="3" class="w-full p-3 rounded-lg bg-hack-panel border border-white/10 text-white font-mono text-sm outline-none focus:border-hack-green/50 resize-none" placeholder="Type your secret message...">Attack at dawn</textarea>
+                        </div>
+
+                        <button onclick="encodeMessage()" class="w-full py-3 bg-hack-green/20 border border-hack-green/30 rounded-lg text-hack-green font-mono text-sm uppercase tracking-wider hover:bg-hack-green/30 transition-colors">
+                            <span class="iconify inline-block align-middle mr-1" data-icon="mdi:lock" data-width="16"></span>
+                            Hide Message in Image
+                        </button>
+
+                        <div id="encode-result" class="hidden mt-4 p-3 rounded-lg bg-hack-green/10 border border-hack-green/30 text-center">
+                            <span class="iconify text-hack-green inline-block align-middle mr-1" data-icon="mdi:check-circle" data-width="16"></span>
+                            <span class="text-hack-green font-mono text-xs">Message encoded successfully! Image looks identical.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decode -->
+                <div>
+                    <h3 class="font-mono text-hack-cyan text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="iconify" data-icon="mdi:lock-open" data-width="16"></span>
+                        Decode a Message
+                    </h3>
+
+                    <div class="p-5 rounded-xl border border-hack-cyan/20 bg-hack-dark">
+                        <div class="mb-4">
+                            <label class="text-xs text-slate-500 font-mono block mb-2">Preview (before & after encoding)</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="text-center">
+                                    <canvas id="stego-canvas-before" width="200" height="150" class="w-full rounded-lg border border-white/10"></canvas>
+                                    <span class="text-xs text-slate-500 font-mono mt-1 block">Original</span>
+                                </div>
+                                <div class="text-center">
+                                    <canvas id="stego-canvas-after" width="200" height="150" class="w-full rounded-lg border border-white/10"></canvas>
+                                    <span class="text-xs text-slate-500 font-mono mt-1 block">With Hidden Message</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pixel comparison -->
+                        <div class="mb-4">
+                            <label class="text-xs text-slate-500 font-mono block mb-2">Pixel Difference (magnified 100×)</label>
+                            <canvas id="stego-canvas-diff" width="200" height="150" class="w-full rounded-lg border border-hack-cyan/20 bg-black"></canvas>
+                        </div>
+
+                        <button onclick="decodeMessage()" class="w-full py-3 bg-hack-cyan/20 border border-hack-cyan/30 rounded-lg text-hack-cyan font-mono text-sm uppercase tracking-wider hover:bg-hack-cyan/30 transition-colors">
+                            <span class="iconify inline-block align-middle mr-1" data-icon="mdi:lock-open" data-width="16"></span>
+                            Extract Hidden Message
+                        </button>
+
+                        <div id="decode-result" class="hidden mt-4 p-3 rounded-lg bg-hack-cyan/10 border border-hack-cyan/30">
+                            <div class="text-xs text-slate-500 font-mono mb-1">Decoded message:</div>
+                            <div id="decoded-text" class="text-hack-cyan font-mono text-sm decode-output"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 6: How Data Leaks Through Links ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="6">
+        <div class="floating-shape w-80 h-80 bg-hack-orange bottom-10 right-10" style="opacity:0.05"></div>
+
+        <div class="max-w-6xl mx-auto px-6 w-full">
+            <div class="text-center mb-10">
+                <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">05 — Malicious Links</span>
+                <h2 class="font-serif text-4xl md:text-5xl tracking-tight mb-3">How Data Leaks <span class="text-hack-orange">Through Links</span></h2>
+                <p class="text-slate-400 font-light max-w-2xl mx-auto">Clicking one malicious link can give attackers your credentials, location, device info, and more.</p>
+            </div>
+
+            <!-- Link Analyzer -->
+            <div class="max-w-4xl mx-auto mb-8">
+                <div class="p-5 rounded-xl border border-hack-orange/20 bg-hack-dark">
+                    <h3 class="font-mono text-hack-green text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <span class="iconify" data-icon="mdi:web" data-width="16"></span>
+                        Interactive Link Analyzer
+                    </h3>
+                    <p class="text-slate-500 text-xs mb-3">Hover over each part of the URL to understand what it reveals:</p>
+
+                    <div class="p-4 rounded-lg bg-hack-charcoal border border-white/10 font-mono text-sm flex flex-wrap items-center gap-1 mb-4">
+                        <span class="link-part px-2 py-1 rounded border border-white/10 bg-white/5 text-slate-400" data-info="protocol" onmouseenter="showLinkInfo(this)" onmouseleave="hideLinkInfo()">https://</span>
+                        <span class="link-part px-2 py-1 rounded border border-white/10 bg-white/5 text-hack-green font-bold" data-info="subdomain" onmouseenter="showLinkInfo(this)" onmouseleave="hideLinkInfo()">secure</span>
+                        <span class="text-slate-600">.</span>
+                        <span class="link-part px-2 py-1 rounded border border-white/10 bg-white/5 text-white" data-info="domain" onmouseenter="showLinkInfo(this)" onmouseleave="hideLinkInfo()">bankofamerica</span>
+                        <span class="text-slate-600">.</span>
+                        <span class="link-part px-2 py-1 rounded border border-white/10 bg-white/5 text-hack-orange" data-info="tld" onmouseenter="showLinkInfo(this)" onmouseleave="hideLinkInfo()">tk</span>
+                        <span class="link-part px-2 py-1 rounded border border-white/10 bg-white/5 text-slate-400" data-info="path" onmouseenter="showLinkInfo(this)" onmouseleave="hideLinkInfo()">/login</span>
+                        <span class="link-part px-2 py-1 rounded border border-white/10 bg-white/5 text-hack-red" data-info="params" onmouseenter="showLinkInfo(this)" onmouseleave="hideLinkInfo()">?redirect=evil.com&track=1</span>
+                    </div>
+
+                    <div id="link-info-box" class="p-4 rounded-lg border border-white/10 bg-hack-panel min-h-[80px]">
+                        <p class="text-slate-500 text-sm font-light">← Hover over URL parts to see analysis</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attack Vectors -->
+            <div class="max-w-4xl mx-auto grid md:grid-cols-3 gap-4">
+                <div class="p-5 rounded-xl border border-hack-red/20 bg-hack-red/5">
+                    <span class="iconify text-hack-red mb-3" data-icon="mdi:phishing" data-width="28"></span>
+                    <h4 class="font-medium text-sm mb-2 text-hack-red">Phishing Pages</h4>
+                    <p class="text-slate-400 text-xs font-light leading-relaxed">Fake login pages that steal your credentials. The URL looks legitimate but has subtle differences.</p>
+                </div>
+                <div class="p-5 rounded-xl border border-hack-orange/20 bg-hack-orange/5">
+                    <span class="iconify text-hack-orange mb-3" data-icon="mdi:download" data-width="28"></span>
+                    <h4 class="font-medium text-sm mb-2 text-hack-orange">Drive-by Downloads</h4>
+                    <p class="text-slate-400 text-xs font-light leading-relaxed">Visiting the link automatically downloads malware — no click needed. Exploits browser vulnerabilities.</p>
+                </div>
+                <div class="p-5 rounded-xl border border-hack-cyan/20 bg-hack-cyan/5">
+                    <span class="iconify text-hack-cyan mb-3" data-icon="mdi:eye" data-width="28"></span>
+                    <h4 class="font-medium text-sm mb-2 text-hack-cyan">Tracking Pixels</h4>
+                    <p class="text-slate-400 text-xs font-light leading-relaxed">Hidden 1×1 images in emails that track when you open them, your IP, device, and location.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 7: URL Dissection Demo ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="7">
+        <div class="max-w-6xl mx-auto px-6 w-full">
+            <div class="grid md:grid-cols-2 gap-12 items-start">
+                <div>
+                    <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">06 — Deep Dive</span>
+                    <h2 class="font-serif text-4xl md:text-5xl tracking-tight mb-6">Spot the <span class="text-hack-red glow-red">Fake</span></h2>
+                    <p class="text-slate-400 font-light leading-relaxed mb-6">
+                        Can you tell which URLs are real and which are phishing? Test yourself below.
+                    </p>
+
+                    <!-- Quiz -->
+                    <div class="space-y-4" id="url-quiz">
+                        <!-- Q1 -->
+                        <div class="p-4 rounded-xl border border-white/10 bg-hack-dark" data-answer="fake">
+                            <div class="font-mono text-sm mb-3 break-all">
+                                <span class="text-slate-400">https://</span><span class="text-white">www</span><span class="text-slate-500">.</span><span class="text-hack-red">paypa1</span><span class="text-slate-500">.</span><span class="text-slate-400">com</span><span class="text-slate-500">/</span><span class="text-slate-400">signin</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="answerQuiz(this, true)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-green/30 text-hack-green text-xs font-mono hover:bg-hack-green/10 transition-colors">Real</button>
+                                <button onclick="answerQuiz(this, false)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-red/30 text-hack-red text-xs font-mono hover:bg-hack-red/10 transition-colors">Fake</button>
+                            </div>
+                            <div class="quiz-feedback hidden mt-2 text-xs font-mono"></div>
+                        </div>
+
+                        <!-- Q2 -->
+                        <div class="p-4 rounded-xl border border-white/10 bg-hack-dark" data-answer="real">
+                            <div class="font-mono text-sm mb-3 break-all">
+                                <span class="text-slate-400">https://</span><span class="text-white">accounts</span><span class="text-slate-500">.</span><span class="text-hack-green">google</span><span class="text-slate-500">.</span><span class="text-slate-400">com</span><span class="text-slate-500">/</span><span class="text-slate-400">signin</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="answerQuiz(this, true)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-green/30 text-hack-green text-xs font-mono hover:bg-hack-green/10 transition-colors">Real</button>
+                                <button onclick="answerQuiz(this, false)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-red/30 text-hack-red text-xs font-mono hover:bg-hack-red/10 transition-colors">Fake</button>
+                            </div>
+                            <div class="quiz-feedback hidden mt-2 text-xs font-mono"></div>
+                        </div>
+
+                        <!-- Q3 -->
+                        <div class="p-4 rounded-xl border border-white/10 bg-hack-dark" data-answer="fake">
+                            <div class="font-mono text-sm mb-3 break-all">
+                                <span class="text-slate-400">https://</span><span class="text-hack-orange">amazon</span><span class="text-slate-500">.</span><span class="text-hack-red">secure-login</span><span class="text-slate-500">.</span><span class="text-slate-400">net</span><span class="text-slate-500">/</span><span class="text-slate-400">verify</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="answerQuiz(this, true)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-green/30 text-hack-green text-xs font-mono hover:bg-hack-green/10 transition-colors">Real</button>
+                                <button onclick="answerQuiz(this, false)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-red/30 text-hack-red text-xs font-mono hover:bg-hack-red/10 transition-colors">Fake</button>
+                            </div>
+                            <div class="quiz-feedback hidden mt-2 text-xs font-mono"></div>
+                        </div>
+
+                        <!-- Q4 -->
+                        <div class="p-4 rounded-xl border border-white/10 bg-hack-dark" data-answer="fake">
+                            <div class="font-mono text-sm mb-3 break-all">
+                                <span class="text-slate-400">https://</span><span class="text-white">bit</span><span class="text-slate-500">.</span><span class="text-hack-red">ly</span><span class="text-slate-500">/</span><span class="text-hack-orange">3xK9mP</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="answerQuiz(this, true)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-green/30 text-hack-green text-xs font-mono hover:bg-hack-green/10 transition-colors">Safe</button>
+                                <button onclick="answerQuiz(this, false)" class="quiz-btn px-4 py-2 rounded-lg border border-hack-red/30 text-hack-red text-xs font-mono hover:bg-hack-red/10 transition-colors">Suspicious</button>
+                            </div>
+                            <div class="quiz-feedback hidden mt-2 text-xs font-mono"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Red Flags -->
+                <div>
+                    <h3 class="font-mono text-hack-red text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="iconify" data-icon="mdi:flag" data-width="16"></span>
+                        URL Red Flags Checklist
+                    </h3>
+
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-start gap-3 p-3 rounded-lg border border-hack-red/10 bg-hack-red/5">
+                            <span class="iconify text-hack-red flex-shrink-0 mt-0.5" data-icon="mdi:close-circle" data-width="16"></span>
+                            <div>
+                                <h4 class="text-sm font-medium text-hack-red">Homograph Attacks</h4>
+                                <p class="text-xs text-slate-500 font-light">Using look-alike characters: <span class="font-mono text-white">paypa1</span> (number 1) vs <span class="font-mono text-hack-green">paypal</span> (letter l)</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-3 rounded-lg border border-hack-red/10 bg-hack-red/5">
+                            <span class="iconify text-hack-red flex-shrink-0 mt-0.5" data-icon="mdi:close-circle" data-width="16"></span>
+                            <div>
+                                <h4 class="text-sm font-medium text-hack-red">Subdomain Trickery</h4>
+                                <p class="text-xs text-slate-500 font-light"><span class="font-mono text-white">amazon.secure-login.net</span> — the real domain is <span class="font-mono text-hack-red">secure-login.net</span>, not Amazon</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-3 rounded-lg border border-hack-red/10 bg-hack-red/5">
+                            <span class="iconify text-hack-red flex-shrink-0 mt-0.5" data-icon="mdi:close-circle" data-width="16"></span>
+                            <div>
+                                <h4 class="text-sm font-medium text-hack-red">Suspicious TLDs</h4>
+                                <p class="text-xs text-slate-500 font-light">Legit banks don't use <span class="font-mono">.tk .xyz .buzz .top</span> — these are cheap, unregulated domains</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-3 rounded-lg border border-hack-orange/10 bg-hack-orange/5">
+                            <span class="iconify text-hack-orange flex-shrink-0 mt-0.5" data-icon="mdi:alert" data-width="16"></span>
+                            <div>
+                                <h4 class="text-sm font-medium text-hack-orange">Shortened URLs</h4>
+                                <p class="text-xs text-slate-500 font-light"><span class="font-mono">bit.ly/3xK9mP</span> hides the real destination — always expand before clicking</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-3 rounded-lg border border-hack-orange/10 bg-hack-orange/5">
+                            <span class="iconify text-hack-orange flex-shrink-0 mt-0.5" data-icon="mdi:alert" data-width="16"></span>
+                            <div>
+                                <h4 class="text-sm font-medium text-hack-orange">URL Parameters</h4>
+                                <p class="text-xs text-slate-500 font-light"><span class="font-mono">?redirect=evil.com</span> — query strings can redirect you to malicious sites after login</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl border border-hack-green/20 bg-hack-green/5">
+                        <h4 class="font-medium text-hack-green text-sm mb-2 flex items-center gap-2">
+                            <span class="iconify" data-icon="mdi:shield-check" data-width="16"></span>
+                            Stay Safe
+                        </h4>
+                        <ul class="text-slate-400 text-xs font-light space-y-1.5 leading-relaxed">
+                            <li>• Hover over links before clicking to see the real URL</li>
+                            <li>• Use <a href="https://www.virustotal.com" target="_blank" class="text-hack-cyan hover:underline">VirusTotal.com</a> to scan suspicious URLs</li>
+                            <li>• Navigate to sites manually by typing the URL</li>
+                            <li>• Check for HTTPS (but remember: phishing sites can have HTTPS too)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== SLIDE 8: Summary & Protection ==================== -->
+    <div class="slide min-h-screen items-center justify-center relative" data-slide="8">
+        <div class="floating-shape w-96 h-96 bg-hack-green top-1/3 -right-48" style="opacity:0.05"></div>
+        <div class="floating-shape w-72 h-72 bg-hack-cyan bottom-20 left-10" style="opacity:0.04"></div>
+
+        <div class="max-w-5xl mx-auto px-6 w-full">
+            <div class="text-center mb-12">
+                <span class="text-hack-green text-xs font-semibold uppercase tracking-[0.2em] mb-4 block font-mono">07 — Protect Yourself</span>
+                <h2 class="font-serif text-4xl md:text-5xl tracking-tight mb-3">Your <span class="text-hack-green glow-green">Defense Playbook</span></h2>
+            </div>
+
+            <!-- Protection Grid -->
+            <div class="grid md:grid-cols-2 gap-5 mb-10">
+                <div class="p-6 rounded-xl border border-hack-green/20 bg-hack-green/5 hover:border-hack-green/40 transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-lg bg-hack-green/15 flex items-center justify-center">
+                            <span class="iconify text-hack-green" data-icon="mdi:form-textbox-password" data-width="22"></span>
+                        </div>
+                        <h3 class="font-medium text-hack-green">Passwords</h3>
+                    </div>
+                    <ul class="text-slate-400 text-sm font-light space-y-1.5 leading-relaxed">
+                        <li>✓ Use 16+ character passphrases</li>
+                        <li>✓ Never reuse passwords</li>
+                        <li>✓ Use a password manager</li>
+                        <li>✓ Check <a href="https://haveibeenpwned.com" target="_blank" class="text-hack-cyan hover:underline">haveibeenpwned.com</a></li>
+                    </ul>
+                </div>
+
+                <div class="p-6 rounded-xl border border-hack-cyan/20 bg-hack-cyan/5 hover:border-hack-cyan/40 transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-lg bg-hack-cyan/15 flex items-center justify-center">
+                            <span class="iconify text-hack-cyan" data-icon="mdi:email-check" data-width="22"></span>
+                        </div>
+                        <h3 class="font-medium text-hack-cyan">Email</h3>
+                    </div>
+                    <ul class="text-slate-400 text-sm font-light space-y-1.5 leading-relaxed">
+                        <li>✓ Enable 2FA on all accounts</li>
+                        <li>✓ Use alias emails for signups</li>
+                        <li>✓ Don't click links in unexpected emails</li>
+                        <li>✓ Verify sender domain carefully</li>
+                    </ul>
+                </div>
+
+                <div class="p-6 rounded-xl border border-hack-orange/20 bg-hack-orange/5 hover:border-hack-orange/40 transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-lg bg-hack-orange/15 flex items-center justify-center">
+                            <span class="iconify text-hack-orange" data-icon="mdi:image-search" data-width="22"></span>
+                        </div>
+                        <h3 class="font-medium text-hack-orange">Images & Files</h3>
+                    </div>
+                    <ul class="text-slate-400 text-sm font-light space-y-1.5 leading-relaxed">
+                        <li>✓ Don't download images from untrusted sources</li>
+                        <li>✓ Be wary of unexpected file attachments</li>
+                        <li>✓ Scan files with antivirus before opening</li>
+                        <li>✓ Disable auto-load images in email</li>
+                    </ul>
+                </div>
+
+                <div class="p-6 rounded-xl border border-hack-red/20 bg-hack-red/5 hover:border-hack-red/40 transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-lg bg-hack-red/15 flex items-center justify-center">
+                            <span class="iconify text-hack-red" data-icon="mdi:link-variant-off" data-width="22"></span>
+                        </div>
+                        <h3 class="font-medium text-hack-red">Links</h3>
+                    </div>
+                    <ul class="text-slate-400 text-sm font-light space-y-1.5 leading-relaxed">
+                        <li>✓ Hover before you click</li>
+                        <li>✓ Check the actual domain, not just the display text</li>
+                        <li>✓ Don't trust shortened URLs</li>
+                        <li>✓ When in doubt, type the URL manually</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Final CTA -->
+            <div class="text-center p-8 rounded-2xl border border-hack-green/20 bg-gradient-to-br from-hack-green/5 to-transparent">
+                <h3 class="font-serif text-3xl mb-3">Stay <span class="text-hack-green glow-green">Vigilant</span></h3>
+                <p class="text-slate-400 font-light max-w-lg mx-auto mb-6">
+                    The best firewall is an informed mind. Share this knowledge — security awareness is the strongest defense.
+                </p>
+                <div class="flex items-center justify-center gap-4">
+                    <button onclick="goToSlide(1)" class="inline-flex items-center gap-2 px-6 py-3 border border-white/20 rounded-lg text-sm text-slate-300 hover:border-hack-green hover:text-hack-green transition-all duration-300">
+                        <span class="iconify" data-icon="mdi:restart" data-width="16"></span>
+                        Restart
+                    </button>
+                    <button onclick="shareSlides()" class="inline-flex items-center gap-2 px-6 py-3 bg-hack-green text-hack-charcoal font-bold rounded-lg text-sm hover:scale-105 transition-transform duration-300" style="box-shadow: 0 0 20px rgba(0,255,65,0.2);">
+                        <span class="iconify" data-icon="mdi:share-variant" data-width="16"></span>
+                        Share
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== Navigation Bar ==================== -->
+    <div class="fixed bottom-0 left-0 w-full z-50 bg-hack-charcoal/95 backdrop-blur-md border-t border-white/5">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+            <button id="prev-btn" onclick="prevSlide()" class="nav-btn flex items-center gap-2 px-4 py-2 rounded border border-white/10 text-sm text-slate-400" disabled>
+                <span class="iconify" data-icon="mdi:chevron-left" data-width="18"></span>
+                <span class="hidden sm:inline">Previous</span>
+            </button>
+
+            <div class="hidden md:flex items-center gap-2" id="slide-dots"></div>
+
+            <button id="next-btn" onclick="nextSlide()" class="nav-btn flex items-center gap-2 px-4 py-2 rounded border border-white/10 text-sm text-slate-400">
+                <span class="hidden sm:inline">Next</span>
+                <span class="iconify" data-icon="mdi:chevron-right" data-width="18"></span>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ==================== Toast ==================== -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-xl border text-sm font-mono transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none"></div>
+
+
+    <script>
+    // ===================== SLIDE NAVIGATION =====================
+    const totalSlides = 8;
+    let currentSlide = 1;
+
+    const dotsContainer = document.getElementById('slide-dots');
+    for (let i = 1; i <= totalSlides; i++) {
+        const dot = document.createElement('button');
+        dot.className = 'w-2 h-2 rounded-full transition-all duration-300 ' + (i === 1 ? 'bg-hack-green scale-125' : 'bg-slate-600 hover:bg-slate-400');
+        dot.dataset.slide = i;
+        dot.onclick = () => goToSlide(i);
+        dotsContainer.appendChild(dot);
+    }
+
+    function updateUI() {
+        document.getElementById('current-slide').textContent = String(currentSlide).padStart(2, '0');
+        document.getElementById('total-slides').textContent = totalSlides;
+        document.getElementById('progress-bar').style.width = ((currentSlide / totalSlides) * 100) + '%';
+        document.getElementById('prev-btn').disabled = currentSlide === 1;
+        document.getElementById('next-btn').disabled = currentSlide === totalSlides;
+        dotsContainer.querySelectorAll('button').forEach(dot => {
+            const n = parseInt(dot.dataset.slide);
+            dot.className = 'w-2 h-2 rounded-full transition-all duration-300 ' + (n === currentSlide ? 'bg-hack-green scale-125' : 'bg-slate-600 hover:bg-slate-400');
+        });
+    }
+
+    function goToSlide(n) {
+        if (n < 1 || n > totalSlides || n === currentSlide) return;
+        const cur = document.querySelector(`.slide[data-slide="${currentSlide}"]`);
+        const nxt = document.querySelector(`.slide[data-slide="${n}"]`);
+        cur.style.opacity = '0';
+        cur.style.transform = n > currentSlide ? 'translateX(-50px)' : 'translateX(50px)';
+        setTimeout(() => {
+            cur.classList.remove('active');
+            cur.style.display = 'none';
+            nxt.style.display = 'flex';
+            nxt.style.opacity = '0';
+            nxt.style.transform = n > currentSlide ? 'translateX(50px)' : 'translateX(-50px)';
+            nxt.classList.add('active');
+            requestAnimationFrame(() => {
+                nxt.style.opacity = '1';
+                nxt.style.transform = 'translateX(0)';
+            });
+            currentSlide = n;
+            updateUI();
+        }, 300);
+    }
+
+    function nextSlide() { if (currentSlide < totalSlides) goToSlide(currentSlide + 1); }
+    function prevSlide() { if (currentSlide > 1) goToSlide(currentSlide - 1); }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    });
+
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', e => {
+        const diff = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(diff) > 60) { diff > 0 ? nextSlide() : prevSlide(); }
+    }, { passive: true });
+
+    updateUI();
+
+    // ===================== TOAST =====================
+    function showToast(msg, color = 'hack-green') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = `fixed top-6 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-xl border text-sm font-mono transition-all duration-300 bg-hack-dark border-${color}/30 text-${color}`;
+        t.style.opacity = '1';
+        t.style.transform = 'translateX(-50%) translateY(0)';
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(-50%) translateY(-16px)';
+        }, 2500);
+    }
+
+    function shareSlides() {
+        if (navigator.share) {
+            navigator.share({ title: 'Hacking Awareness Slides', text: 'Learn how to protect yourself from hacking attacks!', url: window.location.href });
+        } else {
+            navigator.clipboard.writeText(window.location.href);
+            showToast('Link copied to clipboard!');
+        }
+    }
+
+    // ===================== MATRIX BACKGROUND =====================
+    (function generateMatrix() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%^&*';
+        let text = '';
+        for (let i = 0; i < 3000; i++) text += chars[Math.floor(Math.random() * chars.length)];
+        const el = document.getElementById('matrix-bg-1');
+        if (el) el.textContent = text;
+    })();
+
+    // ===================== PASSWORD CHECKER =====================
+    const commonPasswords = [
+        { pw: '123456', time: '<1 sec' },
+        { pw: 'admin', time: '<1 sec' },
+        { pw: 'password', time: '<1 sec' },
+        { pw: '12345678', time: '~1 sec' },
+        { pw: 'qwerty', time: '<1 sec' },
+        { pw: '123456789', time: '~3 sec' },
+        { pw: 'welcome', time: '~2 min' },
+        { pw: 'monkey', time: '~6 min' },
+        { pw: 'sunshine', time: '~14 min' },
+        { pw: 'iloveyou', time: '~3 hrs' },
+    ];
+
+    const tbody = document.getElementById('common-passwords');
+    commonPasswords.forEach((item, i) => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-white/5 hover:bg-white/5 transition-colors';
+        row.innerHTML = `
+            <td class="px-4 py-2.5 text-slate-500 font-mono text-xs">${i + 1}</td>
+            <td class="px-4 py-2.5 font-mono text-sm text-hack-red">${item.pw}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs text-slate-400">${item.time}</td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    function checkPassword(pw) {
+        const criteria = {
+            length: pw.length >= 8,
+            uppercase: /[A-Z]/.test(pw),
+            lowercase: /[a-z]/.test(pw),
+            number: /[0-9]/.test(pw),
+            special: /[^A-Za-z0-9]/.test(pw),
+        };
+
+        // Update criteria list
+        Object.entries(criteria).forEach(([key, met]) => {
+            const el = document.querySelector(`[data-criteria="${key}"]`);
+            if (el) {
+                const icon = el.querySelector('.iconify');
+                icon.setAttribute('data-icon', met ? 'mdi:check-circle' : 'mdi:close-circle');
+                el.className = `flex items-center gap-2 text-xs ${met ? 'text-hack-green' : 'text-slate-500'}`;
+            }
+        });
+
+        // Calculate score
+        let score = 0;
+        Object.values(criteria).forEach(v => { if (v) score++; });
+        if (pw.length >= 12) score++;
+        if (pw.length >= 16) score++;
+        if (pw.length === 0) score = 0;
+
+        // Check if common
+        const isCommon = commonPasswords.some(c => c.pw === pw.toLowerCase());
+        if (isCommon) score = 0;
+
+        const maxScore = 7;
+        const pct = Math.min((score / maxScore) * 100, 100);
+
+        let label, color, crackTime;
+        if (pw.length === 0) {
+            label = 'Enter a password'; color = '#334155'; crackTime = '—';
+        } else if (score <= 1 || isCommon) {
+            label = 'Very Weak'; color = '#FF4444'; crackTime = isCommon ? 'Instantly (common password)' : '< 1 second';
+        } else if (score <= 2) {
+            label = 'Weak'; color = '#FF8C00'; crackTime = formatTime(estimateCrackTime(pw) * 0.1);
+        } else if (score <= 4) {
+            label = 'Fair'; color = '#FFD700'; crackTime = formatTime(estimateCrackTime(pw));
+        } else if (score <= 5) {
+            label = 'Strong'; color = '#00D7E7'; crackTime = formatTime(estimateCrackTime(pw));
+        } else {
+            label = 'Very Strong'; color = '#00FF41'; crackTime = formatTime(estimateCrackTime(pw));
+        }
+
+        document.getElementById('strength-bar').style.width = pct + '%';
+        document.getElementById('strength-bar').style.backgroundColor = color;
+        document.getElementById('strength-label').textContent = label;
+        document.getElementById('strength-label').style.color = color;
+        document.getElementById('crack-time').textContent = crackTime;
+        document.getElementById('crack-time').style.color = color;
+    }
+
+    function estimateCrackTime(pw) {
+        let pool = 0;
+        if (/[a-z]/.test(pw)) pool += 26;
+        if (/[A-Z]/.test(pw)) pool += 26;
+        if (/[0-9]/.test(pw)) pool += 10;
+        if (/[^A-Za-z0-9]/.test(pw)) pool += 33;
+        if (pool === 0) return 0;
+        const combinations = Math.pow(pool, pw.length);
+        const guessesPerSec = 10e9; // 10 billion/sec (modern GPU)
+        return combinations / guessesPerSec;
+    }
+
+    function formatTime(seconds) {
+        if (seconds < 0.001) return 'Instantly';
+        if (seconds < 1) return '< 1 second';
+        if (seconds < 60) return Math.round(seconds) + ' seconds';
+        if (seconds < 3600) return Math.round(seconds / 60) + ' minutes';
+        if (seconds < 86400) return Math.round(seconds / 3600) + ' hours';
+        if (seconds < 86400 * 365) return Math.round(seconds / 86400) + ' days';
+        if (seconds < 86400 * 365 * 100) return Math.round(seconds / (86400 * 365)) + ' years';
+        if (seconds < 86400 * 365 * 1e6) return Math.round(seconds / (86400 * 365 * 1000)) + ' thousand years';
+        if (seconds < 86400 * 365 * 1e9) return Math.round(seconds / (86400 * 365 * 1e6)) + ' million years';
+        if (seconds < 86400 * 365 * 1e12) return Math.round(seconds / (86400 * 365 * 1e9)) + ' billion years';
+        return 'Centuries+';
+    }
+
+    let passwordVisible = false;
+    function togglePasswordVisibility() {
+        const input = document.getElementById('password-input');
+        const icon = document.getElementById('eye-icon');
+        passwordVisible = !passwordVisible;
+        input.type = passwordVisible ? 'text' : 'password';
+        icon.setAttribute('data-icon', passwordVisible ? 'mdi:eye' : 'mdi:eye-off');
+    }
+
+    // ===================== EMAIL BREACH CHECKER =====================
+    const breachDatabase = {
+        'gmail.com': [
+            { name: 'LinkedIn (2012)', records: '164M', data: 'Emails, passwords (SHA1)', severity: 'high' },
+            { name: 'Adobe (2013)', records: '153M', data: 'Emails, passwords (3DES)', severity: 'critical' },
+            { name: 'Dropbox (2016)', records: '68M', data: 'Emails, hashed passwords', severity: 'high' },
+        ],
+        'yahoo.com': [
+            { name: 'Yahoo (2013)', records: '3B', data: 'Names, emails, passwords', severity: 'critical' },
+            { name: 'Yahoo (2014)', records: '500M', data: 'Names, emails, security Qs', severity: 'critical' },
+        ],
+        'hotmail.com': [
+            { name: 'Adobe (2013)', records: '153M', data: 'Emails, passwords (3DES)', severity: 'critical' },
+            { name: 'MySpace (2016)', records: '359M', data: 'Emails, passwords (SHA1)', severity: 'high' },
+        ],
+        'outlook.com': [
+            { name: 'Microsoft (2019)', records: '250M', data: 'Emails, support data', severity: 'medium' },
+        ],
+        'default': [
+            { name: 'Collection #1 (2019)', records: '773M', data: 'Emails, passwords', severity: 'critical' },
+            { name: 'Verifications.io (2019)', records: '763M', data: 'Emails, names, employers', severity: 'high' },
+        ]
+    };
+
+    function checkEmailBreach() {
+        const email = document.getElementById('email-input').value.trim();
+        if (!email || !email.includes('@')) {
+            showToast('Please enter a valid email address', 'hack-red');
+            return;
+        }
+
+        const statusEl = document.getElementById('breach-status');
+        const resultsEl = document.getElementById('breach-results');
+        statusEl.classList.remove('hidden');
+        resultsEl.classList.add('hidden');
+        resultsEl.innerHTML = '';
+
+        setTimeout(() => {
+            const domain = email.split('@')[1];
+            const breaches = breachDatabase[domain] || breachDatabase['default'];
+
+            statusEl.classList.add('hidden');
+            resultsEl.classList.remove('hidden');
+
+            const header = document.createElement('div');
+            header.className = `p-4 rounded-xl border ${breaches.length > 0 ? 'border-hack-red/30 bg-hack-red/5' : 'border-hack-green/30 bg-hack-green/5'}`;
+            header.innerHTML = breaches.length > 0
+                ? `<span class="iconify text-hack-red inline-block align-middle mr-1" data-icon="mdi:alert-circle" data-width="16"></span>
+                   <span class="text-hack-red font-mono text-sm font-bold">${breaches.length} breach${breaches.length > 1 ? 'es' : ''} found</span>
+                   <span class="text-slate-400 text-xs font-light ml-2">for ${email}</span>`
+                : `<span class="iconify text-hack-green inline-block align-middle mr-1" data-icon="mdi:check-circle" data-width="16"></span>
+                   <span class="text-hack-green font-mono text-sm font-bold">No breaches found</span>`;
+            resultsEl.appendChild(header);
+
+            breaches.forEach(b => {
+                const sevColor = b.severity === 'critical' ? 'hack-red' : b.severity === 'high' ? 'hack-orange' : 'hack-gold';
+                const card = document.createElement('div');
+                card.className = `breach-card p-4 rounded-xl border border-white/10 bg-hack-dark`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-mono text-sm font-medium text-white">${b.name}</h4>
+                        <span class="text-xs px-2 py-0.5 rounded bg-${sevColor}/10 text-${sevColor} font-mono uppercase">${b.severity}</span>
+                    </div>
+                    <div class="flex gap-4 text-xs text-slate-500 font-light">
+                        <span><span class="iconify inline-block align-middle mr-1" data-icon="mdi:database" data-width="12"></span>${b.records} records</span>
+                        <span><span class="iconify inline-block align-middle mr-1" data-icon="mdi:file-document-outline" data-width="12"></span>${b.data}</span>
+                    </div>
+                `;
+                resultsEl.appendChild(card);
+            });
+        }, 2000);
+    }
+
+    // ===================== STEGANOGRAPHY =====================
+    let stegoImageData = null;
+    let stegoImageType = 'nature';
+
+    function generateProceduralImage(canvas, type) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        if (type === 'nature') {
+            // Sky
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+            skyGrad.addColorStop(0, '#1a365d');
+            skyGrad.addColorStop(1, '#f6ad55');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h * 0.6);
+            // Sun
+            ctx.beginPath();
+            ctx.arc(w * 0.7, h * 0.35, 25, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffd700';
+            ctx.fill();
+            // Mountains
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.6);
+            ctx.lineTo(w * 0.2, h * 0.35);
+            ctx.lineTo(w * 0.4, h * 0.55);
+            ctx.lineTo(w * 0.6, h * 0.3);
+            ctx.lineTo(w * 0.8, h * 0.5);
+            ctx.lineTo(w, h * 0.4);
+            ctx.lineTo(w, h * 0.6);
+            ctx.fillStyle = '#2d3748';
+            ctx.fill();
+            // Ground
+            ctx.fillStyle = '#276749';
+            ctx.fillRect(0, h * 0.6, w, h * 0.4);
+        } else if (type === 'city') {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+            // Buildings
+            const colors = ['#334155', '#475569', '#1e293b', '#374151'];
+            for (let i = 0; i < 12; i++) {
+                const bw = 12 + Math.random() * 18;
+                const bh = 40 + Math.random() * 80;
+                const x = i * (w / 12) + 2;
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.fillRect(x, h - bh, bw, bh);
+                // Windows
+                for (let wy = h - bh + 5; wy < h - 5; wy += 10) {
+                    for (let wx = x + 3; wx < x + bw - 3; wx += 6) {
+                        ctx.fillStyle = Math.random() > 0.4 ? '#fbbf24' : '#1e293b';
+                        ctx.fillRect(wx, wy, 3, 5);
+                    }
+                }
+            }
+        } else {
+            // Abstract
+            for (let y = 0; y < h; y += 4) {
+                for (let x = 0; x < w; x += 4) {
+                    const r = Math.floor(128 + 127 * Math.sin(x * 0.05));
+                    const g = Math.floor(128 + 127 * Math.sin(y * 0.05 + 2));
+                    const b = Math.floor(128 + 127 * Math.sin((x + y) * 0.03 + 4));
+                    ctx.fillStyle = `rgb(${r},${g},${b})`;
+                    ctx.fillRect(x, y, 4, 4);
+                }
+            }
+        }
+    }
+
+    function loadStegoImage(type) {
+        stegoImageType = type;
+        document.querySelectorAll('.stego-img-btn').forEach(b => {
+            b.classList.remove('border-hack-green/60', 'bg-hack-green/10');
+            b.classList.add('border-white/10', 'bg-white/5');
+        });
+        event.currentTarget.classList.remove('border-white/10', 'bg-white/5');
+        event.currentTarget.classList.add('border-hack-green/60', 'bg-hack-green/10');
+
+        const canvas = document.getElementById('stego-canvas-before');
+        generateProceduralImage(canvas, type);
+        // Clear after canvas
+        const afterCtx = document.getElementById('stego-canvas-after').getContext('2d');
+        afterCtx.clearRect(0, 0, 200, 150);
+        afterCtx.fillStyle = '#0f172a';
+        afterCtx.fillRect(0, 0, 200, 150);
+        afterCtx.fillStyle = '#334155';
+        afterCtx.font = '12px JetBrains Mono';
+        afterCtx.textAlign = 'center';
+        afterCtx.fillText('Encode to see result', 100, 80);
+
+        const diffCtx = document.getElementById('stego-canvas-diff').getContext('2d');
+        diffCtx.clearRect(0, 0, 200, 150);
+        diffCtx.fillStyle = '#000';
+        diffCtx.fillRect(0, 0, 200, 150);
+
+        document.getElementById('encode-result').classList.add('hidden');
+        document.getElementById('decode-result').classList.add('hidden');
+        stegoImageData = null;
+    }
+
+    function encodeMessage() {
+        const msg = document.getElementById('stego-message').value;
+        if (!msg) { showToast('Enter a message to hide', 'hack-red'); return; }
+
+        const beforeCanvas = document.getElementById('stego-canvas-before');
+        const afterCanvas = document.getElementById('stego-canvas-after');
+        const diffCanvas = document.getElementById('stego-canvas-diff');
+
+        // Copy before to after
+        const afterCtx = afterCanvas.getContext('2d');
+        afterCtx.drawImage(beforeCanvas, 0, 0);
+
+        // Get image data
+        const imageData = afterCtx.getImageData(0, 0, afterCanvas.width, afterCanvas.height);
+        const data = imageData.data;
+
+        // Prepare message with null terminator
+        const msgBits = [];
+        const msgBytes = [];
+        for (let i = 0; i < msg.length; i++) {
+            msgBytes.push(msg.charCodeAt(i));
+        }
+        msgBytes.push(0); // null terminator
+
+        // Convert to bits
+        msgBytes.forEach(byte => {
+            for (let i = 7; i >= 0; i--) {
+                msgBits.push((byte >> i) & 1);
+            }
+        });
+
+        // Check if image is large enough
+        if (msgBits.length > data.length / 4) {
+            showToast('Message too long for this image!', 'hack-red');
+            return;
+        }
+
+        // Store original for diff
+        const originalData = new Uint8ClampedArray(data);
+
+        // Encode in LSB of red channel
+        for (let i = 0; i < msgBits.length; i++) {
+            data[i * 4] = (data[i * 4] & 0xFE) | msgBits[i];
+        }
+
+        afterCtx.putImageData(imageData, 0, 0);
+        stegoImageData = imageData;
+
+        // Generate diff visualization (magnified)
+        const diffCtx = diffCanvas.getContext('2d');
+        const diffData = diffCtx.createImageData(diffCanvas.width, diffCanvas.height);
+        for (let i = 0; i < data.length; i++) {
+            const changed = Math.abs(data[i] - originalData[i]) > 0;
+            // Magnify: if changed, show bright color; otherwise dark
+            diffData.data[i] = changed ? 0 : 0;
+            if (i % 4 === 0 && changed) { diffData.data[i] = 0; diffData.data[i+1] = 255; diffData.data[i+2] = 65; diffData.data[i+3] = 255; }
+            else if (i % 4 === 0) { diffData.data[i] = 0; diffData.data[i+1] = 0; diffData.data[i+2] = 0; diffData.data[i+3] = 255; }
+            // Keep non-red channels for non-changed pixels
+            if (i % 4 !== 0 && !changed) diffData.data[i] = 0;
+        }
+        diffCtx.putImageData(diffData, 0, 0);
+
+        document.getElementById('encode-result').classList.remove('hidden');
+        document.getElementById('decode-result').classList.add('hidden');
+    }
+
+    function decodeMessage() {
+        if (!stegoImageData) {
+            showToast('Encode a message first!', 'hack-orange');
+            return;
+        }
+
+        const data = stegoImageData.data;
+        const bits = [];
+        const maxBytes = 1000;
+
+        for (let i = 0; i < maxBytes * 8; i++) {
+            bits.push(data[i * 4] & 1);
+        }
+
+        let decoded = '';
+        for (let i = 0; i < bits.length; i += 8) {
+            let byte = 0;
+            for (let j = 0; j < 8; j++) {
+                byte = (byte << 1) | bits[i + j];
+            }
+            if (byte === 0) break;
+            decoded += String.fromCharCode(byte);
+        }
+
+        document.getElementById('decoded-text').textContent = decoded;
+        document.getElementById('decode-result').classList.remove('hidden');
+    }
+
+    // Initialize stego canvases
+    window.addEventListener('load', () => {
+        const beforeCanvas = document.getElementById('stego-canvas-before');
+        generateProceduralImage(beforeCanvas, 'nature');
+
+        const afterCtx = document.getElementById('stego-canvas-after').getContext('2d');
+        afterCtx.fillStyle = '#0f172a';
+        afterCtx.fillRect(0, 0, 200, 150);
+        afterCtx.fillStyle = '#334155';
+        afterCtx.font = '12px JetBrains Mono';
+        afterCtx.textAlign = 'center';
+        afterCtx.fillText('Encode to see result', 100, 80);
+    });
+
+    // ===================== LINK ANALYZER =====================
+    const linkInfoData = {
+        protocol: {
+            label: 'HTTPS Protocol',
+            safe: true,
+            text: '✅ HTTPS encrypts traffic between you and the server. However, phishing sites also use HTTPS — it does NOT guarantee the site is legitimate.'
+        },
+        subdomain: {
+            label: '⚠ Suspicious Subdomain',
+            safe: false,
+            text: '🚨 "secure" is a common trick. The subdomain can be anything — it doesn\'t mean the site is secure. The REAL domain comes after this.'
+        },
+        domain: {
+            label: 'Deceptive Domain Name',
+            safe: false,
+            text: '⚠️ This LOOKS like "Bank of America" but the actual domain authority is determined by what comes next — the TLD.'
+        },
+        tld: {
+            label: '🚨 Dangerous TLD',
+            safe: false,
+            text: '🚨 .tk is a free domain from Tokelau — heavily abused by criminals. Legitimate banks use .com, .co.uk, etc. This is the #1 red flag!'
+        },
+        path: {
+            label: 'Deceptive Path',
+            safe: false,
+            text: '⚠️ "/login" makes it look like a bank login page, but you\'re not on the real bank\'s website. The path can be anything the attacker chooses.'
+        },
+        params: {
+            label: '🚨 Malicious Parameters',
+            safe: false,
+            text: '🚨 "?redirect=evil.com" sends you to a malicious site after login. "&track=1" may track your activity. Never trust unfamiliar query strings!'
+        }
+    };
+
+    function showLinkInfo(el) {
+        const key = el.dataset.info;
+        const info = linkInfoData[key];
+        const box = document.getElementById('link-info-box');
+
+        el.classList.add(info.safe ? 'safe' : 'danger');
+        el.classList.remove('bg-white/5');
+
+        box.innerHTML = `
+            <div class="font-mono text-sm font-bold mb-2 ${info.safe ? 'text-hack-green' : 'text-hack-red'}">${info.label}</div>
+            <p class="text-slate-300 text-xs font-light leading-relaxed">${info.text}</p>
+        `;
+    }
+
+    function hideLinkInfo() {
+        document.querySelectorAll('.link-part').forEach(el => {
+            el.classList.remove('safe', 'danger');
+            if (!el.classList.contains('bg-white/5')) el.classList.add('bg-white/5');
+        });
+        const box = document.getElementById('link-info-box');
+        box.innerHTML = '<p class="text-slate-500 text-sm font-light">← Hover over URL parts to see analysis</p>';
+    }
+
+    // ===================== URL QUIZ =====================
+    function answerQuiz(btn, guessedReal) {
+        const card = btn.closest('[data-answer]');
+        const answer = card.dataset.answer;
+        const isCorrect = (guessedReal && answer === 'real') || (!guessedReal && answer === 'fake');
+        const feedback = card.querySelector('.quiz-feedback');
+
+        // Disable all buttons in this card
+        card.querySelectorAll('.quiz-btn').forEach(b => {
+            b.disabled = true;
+            b.style.opacity = '0.4';
+        });
+        btn.style.opacity = '1';
+
+        const explanations = {
+            'paypa1': '🚨 "paypa1" uses the number 1 instead of the letter l — a homograph attack!',
+            'google': '✅ This is the real Google login URL. Domain: google.com, Subdomain: accounts.google.com (legitimate Google subdomain)',
+            'amazon-secure': '🚨 The real domain is "secure-login.net", NOT Amazon. Amazon\'s domain would be amazon.com',
+            'bitly': '⚠️ Shortened URLs hide the real destination. You have NO idea where this link actually goes.'
+        };
+
+        if (isCorrect) {
+            feedback.className = 'quiz-feedback mt-2 text-xs font-mono text-hack-green';
+            feedback.textContent = '✅ Correct! ';
+            card.classList.add('border-hack-green/30');
+        } else {
+            feedback.className = 'quiz-feedback mt-2 text-xs font-mono text-hack-red';
+            feedback.textContent = '❌ Wrong! ';
+            card.classList.add('border-hack-red/30');
+        }
+
+        const keys = Object.keys(explanations);
+        const key = keys.find(k => card.querySelector('.font-mono').textContent.includes(k)) || keys[0];
+        feedback.textContent += explanations[key] || '';
+        feedback.classList.remove('hidden');
+    }
+    </script>
+</body>
+</html>
